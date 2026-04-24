@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ติดตาม NAV กบข.</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root {
+  --bg: #0f1117;
+  --bg2: #171923;
+  --bg3: #1e2433;
+  --border: rgba(255,255,255,0.07);
+  --text: #e8e6df;
+  --text2: #8b8a83;
+  --text3: #555450;
+  --green: #2ecc8f;
+  --green2: #1a7a56;
+  --red: #e05c5c;
+  --blue: #4a9eff;
+  --gold: #e6b84a;
+  --font: 'Sarabun', sans-serif;
+  --mono: 'IBM Plex Mono', monospace;
+  --radius: 12px;
+  --radius-sm: 8px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.6;
+  min-height: 100vh;
+}
+
+/* HEADER */
+.header {
+  background: linear-gradient(135deg, #0f1117 0%, #1a2040 50%, #0f1117 100%);
+  border-bottom: 1px solid var(--border);
+  padding: 1.5rem 1.5rem 0;
+  position: sticky; top: 0; z-index: 100;
+  backdrop-filter: blur(12px);
+}
+.header-top {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  margin-bottom: 1.25rem;
+}
+.logo {
+  display: flex; align-items: center; gap: 10px;
+}
+.logo-mark {
+  width: 36px; height: 36px;
+  background: linear-gradient(135deg, var(--green), var(--blue));
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--mono); font-size: 13px; font-weight: 500;
+  color: #fff;
+}
+.logo-text { font-size: 17px; font-weight: 600; color: var(--text); }
+.logo-sub { font-size: 12px; color: var(--text2); }
+.btn-clear {
+  background: none; border: 1px solid rgba(224,92,92,0.3);
+  color: var(--red); padding: 6px 14px; border-radius: 20px;
+  font-size: 12px; cursor: pointer; font-family: var(--font);
+  transition: all 0.2s;
+}
+.btn-clear:hover { background: rgba(224,92,92,0.1); }
+
+/* SUMMARY STRIP */
+.summary-strip {
+  display: flex; gap: 1.5rem; overflow-x: auto; padding-bottom: 1rem;
+  scrollbar-width: none;
+}
+.summary-strip::-webkit-scrollbar { display: none; }
+.metric {
+  flex-shrink: 0;
+  text-align: center;
+  padding: 0 1rem;
+  border-right: 1px solid var(--border);
+}
+.metric:last-child { border-right: none; }
+.metric-val {
+  font-family: var(--mono); font-size: 18px; font-weight: 500; color: var(--text);
+}
+.metric-label { font-size: 11px; color: var(--text2); margin-top: 2px; white-space: nowrap; }
+.metric-chg { font-size: 12px; font-family: var(--mono); margin-top: 1px; }
+.up { color: var(--green); }
+.down { color: var(--red); }
+.neutral { color: var(--text2); }
+
+/* TABS */
+.tabs {
+  display: flex; gap: 0;
+  margin-top: 0.75rem;
+}
+.tab-btn {
+  background: none; border: none;
+  padding: 10px 18px;
+  font-size: 14px; font-family: var(--font);
+  color: var(--text2); cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: all 0.2s; white-space: nowrap;
+}
+.tab-btn.active { color: var(--text); border-bottom-color: var(--green); }
+.tab-btn:hover:not(.active) { color: var(--text); }
+
+/* MAIN */
+.main { padding: 1.5rem; max-width: 900px; margin: 0 auto; }
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+
+/* CARD */
+.card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.25rem 1.5rem;
+  margin-bottom: 1rem;
+}
+.card-title {
+  font-size: 13px; font-weight: 500;
+  color: var(--text2); text-transform: uppercase;
+  letter-spacing: 0.08em; margin-bottom: 1rem;
+}
+
+/* FORM */
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+.form-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+.field { display: flex; flex-direction: column; gap: 5px; }
+.field label { font-size: 12px; color: var(--text2); }
+.field input, .field select {
+  background: var(--bg3); border: 1px solid var(--border);
+  color: var(--text); border-radius: var(--radius-sm);
+  padding: 9px 12px; font-size: 14px; font-family: var(--font);
+  transition: border-color 0.2s; width: 100%;
+}
+.field input:focus, .field select:focus {
+  outline: none; border-color: var(--green);
+}
+.field input::placeholder { color: var(--text3); }
+.btn-save {
+  background: var(--green); color: #0a1f15;
+  border: none; padding: 10px 24px; border-radius: var(--radius-sm);
+  font-size: 14px; font-weight: 600; font-family: var(--font);
+  cursor: pointer; transition: all 0.2s;
+}
+.btn-save:hover { background: #3aeea5; transform: translateY(-1px); }
+.btn-del {
+  background: none; border: 1px solid var(--border);
+  color: var(--text3); padding: 4px 10px; border-radius: 6px;
+  font-size: 12px; cursor: pointer; font-family: var(--font);
+  transition: all 0.2s;
+}
+.btn-del:hover { border-color: var(--red); color: var(--red); }
+
+/* TABLE */
+.tbl-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th {
+  text-align: left; color: var(--text3);
+  font-weight: 400; font-size: 11px; letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 6px 10px; border-bottom: 1px solid var(--border);
+}
+td { padding: 10px 10px; border-bottom: 1px solid var(--border); color: var(--text); }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: rgba(255,255,255,0.02); }
+.mono { font-family: var(--mono); }
+.badge {
+  display: inline-flex; align-items: center; gap: 3px;
+  padding: 2px 8px; border-radius: 20px; font-size: 11px; font-family: var(--mono);
+}
+.badge-up { background: rgba(46,204,143,0.12); color: var(--green); }
+.badge-down { background: rgba(224,92,92,0.12); color: var(--red); }
+.empty { text-align: center; color: var(--text3); padding: 2.5rem 1rem; font-size: 14px; }
+
+/* CHART */
+.chart-wrap { position: relative; height: 280px; }
+.chart-controls {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 1rem;
+}
+.period-btns { display: flex; gap: 4px; }
+.period-btn {
+  background: none; border: 1px solid var(--border);
+  color: var(--text2); padding: 4px 12px; border-radius: 20px;
+  font-size: 12px; cursor: pointer; font-family: var(--font);
+  transition: all 0.2s;
+}
+.period-btn.active { background: var(--green); color: #0a1f15; border-color: var(--green); font-weight: 600; }
+
+/* COMPARE TABLE */
+.compare-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 0; border-bottom: 1px solid var(--border);
+}
+.compare-row:last-child { border-bottom: none; }
+.compare-label { font-size: 13px; color: var(--text2); }
+.compare-val { font-family: var(--mono); font-size: 13px; }
+.compare-chg { font-family: var(--mono); font-size: 15px; font-weight: 500; }
+
+/* CONTRIB SUMMARY */
+.contrib-total {
+  background: linear-gradient(135deg, rgba(46,204,143,0.08), rgba(74,158,255,0.08));
+  border: 1px solid rgba(46,204,143,0.2);
+  border-radius: var(--radius);
+  padding: 1rem 1.5rem;
+  margin-bottom: 1rem;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.contrib-total-label { font-size: 13px; color: var(--text2); }
+.contrib-total-val { font-family: var(--mono); font-size: 22px; font-weight: 500; color: var(--green); }
+
+@media (max-width: 600px) {
+  .form-grid, .form-grid-3 { grid-template-columns: 1fr; }
+  .header { padding: 1rem 1rem 0; }
+  .main { padding: 1rem; }
+  .card { padding: 1rem; }
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <div class="logo">
+      <div class="logo-mark">GPF</div>
+      <div>
+        <div class="logo-text">ติดตาม NAV กบข.</div>
+        <div class="logo-sub">ข้อมูลส่วนตัว — เก็บในเครื่องของคุณ</div>
+      </div>
+    </div>
+    <button class="btn-clear" onclick="clearAll()">🗑 ล้างข้อมูลทั้งหมด</button>
+  </div>
+  <div class="summary-strip" id="summary-strip">
+    <div class="metric">
+      <div class="metric-val" style="color:var(--text2)">—</div>
+      <div class="metric-label">ยังไม่มีข้อมูล</div>
+    </div>
+  </div>
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('nav')">📈 บันทึก NAV</button>
+    <button class="tab-btn" onclick="switchTab('contrib')">💰 เงินนำส่ง</button>
+    <button class="tab-btn" onclick="switchTab('compare')">📊 เปรียบเทียบ</button>
+    <button class="tab-btn" onclick="switchTab('history')">📋 ประวัติ</button>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- TAB NAV -->
+  <div id="tab-nav" class="tab-content active">
+    <div class="card">
+      <div class="card-title">บันทึก NAV ประจำวัน</div>
+      <div class="form-grid">
+        <div class="field"><label>วันที่</label><input type="date" id="nav-date"></div>
+        <div class="field"><label>มูลค่า NAV (บาท)</label><input type="number" id="nav-val" placeholder="เช่น 24.5678" step="0.0001"></div>
+      </div>
+      <div class="field" style="margin-bottom:14px;">
+        <label>มูลค่าพอร์ตรวม (บาท) — ไม่บังคับ</label>
+        <input type="number" id="nav-port" placeholder="ยอดรวมในบัญชี กบข.">
+      </div>
+      <button class="btn-save" onclick="saveNav()">+ บันทึก NAV</button>
+    </div>
+    <div class="card">
+      <div class="card-title">NAV ที่บันทึกล่าสุด</div>
+      <div class="tbl-wrap" id="nav-table"></div>
+    </div>
+  </div>
+
+  <!-- TAB CONTRIB -->
+  <div id="tab-contrib" class="tab-content">
+    <div class="card">
+      <div class="card-title">บันทึกเงินนำส่งรายเดือน</div>
+      <div class="form-grid">
+        <div class="field"><label>เดือน / ปี</label><input type="month" id="c-month"></div>
+        <div class="field"><label>เงินสะสม (บาท)</label><input type="number" id="c-save" placeholder="หักจากเงินเดือนเรา 3%" step="0.01"></div>
+      </div>
+      <div class="form-grid">
+        <div class="field"><label>เงินสะสมส่วนเพิ่ม (บาท)</label><input type="number" id="c-extra" placeholder="ส่วนที่เพิ่มเองเกิน 3%" step="0.01"></div>
+        <div class="field"><label>เงินสมทบ (บาท)</label><input type="number" id="c-match" placeholder="ต้นสังกัดจ่ายให้" step="0.01"></div>
+      </div>
+      <div class="form-grid" style="margin-bottom:14px;">
+        <div class="field"><label>เงินชดเชย (บาท)</label><input type="number" id="c-comp" placeholder="ถ้ามี" step="0.01"></div>
+        <div class="field"><label>เงินเดือน (บาท) — ไม่บังคับ</label><input type="number" id="c-sal" placeholder="สำหรับคำนวณสัดส่วน %"></div>
+      </div>
+      <button class="btn-save" onclick="saveContrib()">+ บันทึกเงินนำส่ง</button>
+    </div>
+    <div class="contrib-total" id="contrib-total" style="display:none">
+      <div>
+        <div class="contrib-total-label">เงินนำส่งสะสมทั้งหมด</div>
+        <div style="font-size:12px;color:var(--text3);margin-top:2px;" id="contrib-months"></div>
+      </div>
+      <div class="contrib-total-val" id="contrib-total-val">0 ฿</div>
+    </div>
+    <div class="card">
+      <div class="card-title">รายการเงินนำส่งล่าสุด</div>
+      <div class="tbl-wrap" id="contrib-table"></div>
+    </div>
+  </div>
+
+  <!-- TAB COMPARE -->
+  <div id="tab-compare" class="tab-content">
+    <div class="card">
+      <div class="chart-controls">
+        <div class="card-title" style="margin:0">กราฟ NAV</div>
+        <div class="period-btns">
+          <button class="period-btn active" onclick="setPeriod(this,'all')">ทั้งหมด</button>
+          <button class="period-btn" onclick="setPeriod(this,'year')">1 ปี</button>
+          <button class="period-btn" onclick="setPeriod(this,'6m')">6 เดือน</button>
+          <button class="period-btn" onclick="setPeriod(this,'3m')">3 เดือน</button>
+          <button class="period-btn" onclick="setPeriod(this,'1m')">1 เดือน</button>
+        </div>
+      </div>
+      <div class="chart-wrap"><canvas id="nav-chart"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">ผลตอบแทนเปรียบเทียบ</div>
+      <div id="compare-section"></div>
+    </div>
+    <div class="card">
+      <div class="chart-controls">
+        <div class="card-title" style="margin:0">เงินนำส่งรายเดือน (stacked)</div>
+      </div>
+      <div class="chart-wrap"><canvas id="contrib-chart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- TAB HISTORY -->
+  <div id="tab-history" class="tab-content">
+    <div class="card">
+      <div class="card-title">ประวัติ NAV ทั้งหมด</div>
+      <div class="tbl-wrap" id="history-nav"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">ประวัติเงินนำส่งทั้งหมด</div>
+      <div class="tbl-wrap" id="history-contrib"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const STORAGE_NAV = 'gpf_nav_v1';
+const STORAGE_CONTRIB = 'gpf_contrib_v1';
+let navData = [], contribData = [], currentPeriod = 'all';
+let navChart = null, contribChart = null;
+
+// ── LOAD / SAVE ──────────────────────────────────────────────
+function load() {
+  try { navData = JSON.parse(localStorage.getItem(STORAGE_NAV)) || []; } catch(e) { navData = []; }
+  try { contribData = JSON.parse(localStorage.getItem(STORAGE_CONTRIB)) || []; } catch(e) { contribData = []; }
+}
+function persist() {
+  localStorage.setItem(STORAGE_NAV, JSON.stringify(navData));
+  localStorage.setItem(STORAGE_CONTRIB, JSON.stringify(contribData));
+}
+function clearAll() {
+  if (!confirm('ต้องการลบข้อมูลทั้งหมดใช่ไหม?')) return;
+  navData = []; contribData = [];
+  localStorage.removeItem(STORAGE_NAV);
+  localStorage.removeItem(STORAGE_CONTRIB);
+  renderAll();
+}
+
+// ── FORMAT ───────────────────────────────────────────────────
+const fmt = n => n == null ? '—' : Number(n).toLocaleString('th-TH', {minimumFractionDigits:2, maximumFractionDigits:2});
+const fmtNav = n => n == null ? '—' : Number(n).toLocaleString('th-TH', {minimumFractionDigits:4, maximumFractionDigits:4});
+const pct = (a, b) => b ? ((a - b) / b * 100) : null;
+const badge = c => c == null ? '' :
+  c >= 0 ? `<span class="badge badge-up">▲ ${Math.abs(c).toFixed(2)}%</span>`
+          : `<span class="badge badge-down">▼ ${Math.abs(c).toFixed(2)}%</span>`;
+
+// ── SAVE NAV ──────────────────────────────────────────────────
+function saveNav() {
+  const d = document.getElementById('nav-date').value;
+  const v = parseFloat(document.getElementById('nav-val').value);
+  const p = parseFloat(document.getElementById('nav-port').value) || null;
+  if (!d || isNaN(v)) { alert('กรุณากรอกวันที่และมูลค่า NAV'); return; }
+  const i = navData.findIndex(x => x.date === d);
+  const rec = { date: d, nav: v, portfolio: p };
+  if (i >= 0) navData[i] = rec; else navData.push(rec);
+  navData.sort((a,b) => a.date.localeCompare(b.date));
+  persist();
+  document.getElementById('nav-val').value = '';
+  document.getElementById('nav-port').value = '';
+  renderAll();
+}
+
+// ── SAVE CONTRIB ──────────────────────────────────────────────
+function saveContrib() {
+  const m = document.getElementById('c-month').value;
+  if (!m) { alert('กรุณาเลือกเดือน'); return; }
+  const s = parseFloat(document.getElementById('c-save').value) || 0;
+  const e = parseFloat(document.getElementById('c-extra').value) || 0;
+  const mt = parseFloat(document.getElementById('c-match').value) || 0;
+  const co = parseFloat(document.getElementById('c-comp').value) || 0;
+  const sal = parseFloat(document.getElementById('c-sal').value) || null;
+  const total = s + e + mt + co;
+  const rec = { month: m, savings: s, extra: e, match: mt, comp: co, salary: sal, total };
+  const i = contribData.findIndex(x => x.month === m);
+  if (i >= 0) contribData[i] = rec; else contribData.push(rec);
+  contribData.sort((a,b) => a.month.localeCompare(b.month));
+  persist();
+  ['c-save','c-extra','c-match','c-comp','c-sal'].forEach(id => document.getElementById(id).value = '');
+  renderAll();
+}
+
+function deleteNav(date) { navData = navData.filter(x => x.date !== date); persist(); renderAll(); }
+function deleteContrib(month) { contribData = contribData.filter(x => x.month !== month); persist(); renderAll(); }
+
+// ── SUMMARY STRIP ─────────────────────────────────────────────
+function renderSummary() {
+  const el = document.getElementById('summary-strip');
+  if (navData.length === 0) {
+    el.innerHTML = `<div class="metric"><div class="metric-val" style="color:var(--text3)">—</div><div class="metric-label">ยังไม่มีข้อมูล NAV</div></div>`;
+    return;
+  }
+  const last = navData[navData.length - 1];
+  const prev = navData.length > 1 ? navData[navData.length - 2] : null;
+  const fom = navData.find(x => x.date.startsWith(last.date.slice(0,7)));
+  const foy = navData.find(x => x.date.startsWith(last.date.slice(0,4)));
+  const first = navData[0];
+  const totalC = contribData.reduce((s,x) => s + (x.total||0), 0);
+
+  const M = (label, val, chg) => {
+    const cls = chg == null ? 'neutral' : chg >= 0 ? 'up' : 'down';
+    const arrow = chg == null ? '' : chg >= 0 ? '▲ ' : '▼ ';
+    return `<div class="metric">
+      <div class="metric-val">${val}</div>
+      ${chg != null ? `<div class="metric-chg ${cls}">${arrow}${Math.abs(chg).toFixed(2)}%</div>` : ''}
+      <div class="metric-label">${label}</div>
+    </div>`;
+  };
+
+  let html = M('NAV ล่าสุด ('+ last.date +')', fmtNav(last.nav), null);
+  if (prev) html += M('เปลี่ยนแปลงวัน', '', pct(last.nav, prev.nav));
+  if (fom && fom.date !== last.date) html += M('เดือนนี้', '', pct(last.nav, fom.nav));
+  if (foy && foy.date !== last.date) html += M('ปีนี้', '', pct(last.nav, foy.nav));
+  if (first.date !== last.date) html += M('ตั้งแต่ต้น', '', pct(last.nav, first.nav));
+  if (last.portfolio) html += M('มูลค่าพอร์ต', fmt(last.portfolio) + ' ฿', null);
+  if (totalC > 0) html += M('เงินนำส่งสะสม', fmt(totalC) + ' ฿', null);
+  el.innerHTML = html;
+}
+
+// ── NAV TABLE ──────────────────────────────────────────────────
+function renderNavTable() {
+  const el = document.getElementById('nav-table');
+  const items = [...navData].reverse().slice(0, 15);
+  if (items.length === 0) { el.innerHTML = '<div class="empty">ยังไม่มีข้อมูล — กรอก NAV วันแรกได้เลย</div>'; return; }
+  let h = `<table><thead><tr><th>วันที่</th><th>NAV</th><th>เปลี่ยนแปลง</th><th>มูลค่าพอร์ต</th><th></th></tr></thead><tbody>`;
+  items.forEach((r, i) => {
+    const allIdx = navData.length - 1 - i;
+    const prevR = allIdx > 0 ? navData[allIdx - 1] : null;
+    const c = prevR ? pct(r.nav, prevR.nav) : null;
+    h += `<tr>
+      <td class="mono">${r.date}</td>
+      <td class="mono">${fmtNav(r.nav)}</td>
+      <td>${badge(c)}</td>
+      <td class="mono">${r.portfolio ? fmt(r.portfolio) + ' ฿' : '—'}</td>
+      <td><button class="btn-del" onclick="deleteNav('${r.date}')">ลบ</button></td>
+    </tr>`;
+  });
+  h += '</tbody></table>';
+  el.innerHTML = h;
+}
+
+// ── CONTRIB TABLE ──────────────────────────────────────────────
+function renderContribTable() {
+  const el = document.getElementById('contrib-table');
+  const items = [...contribData].reverse().slice(0, 12);
+  const totalEl = document.getElementById('contrib-total');
+  const totalValEl = document.getElementById('contrib-total-val');
+  const monthsEl = document.getElementById('contrib-months');
+  const total = contribData.reduce((s,x) => s+(x.total||0), 0);
+  if (total > 0) {
+    totalEl.style.display = 'flex';
+    totalValEl.textContent = fmt(total) + ' ฿';
+    monthsEl.textContent = contribData.length + ' เดือนที่บันทึก';
+  } else { totalEl.style.display = 'none'; }
+  if (items.length === 0) { el.innerHTML = '<div class="empty">ยังไม่มีข้อมูลเงินนำส่ง</div>'; return; }
+  let h = `<table><thead><tr><th>เดือน</th><th>เงินสะสม</th><th>ส่วนเพิ่ม</th><th>สมทบ</th><th>ชดเชย</th><th>รวม</th><th></th></tr></thead><tbody>`;
+  items.forEach(r => {
+    h += `<tr>
+      <td class="mono">${r.month}</td>
+      <td class="mono">${fmt(r.savings)}</td>
+      <td class="mono">${r.extra ? fmt(r.extra) : '—'}</td>
+      <td class="mono">${fmt(r.match)}</td>
+      <td class="mono">${r.comp ? fmt(r.comp) : '—'}</td>
+      <td class="mono" style="color:var(--green);font-weight:500">${fmt(r.total)}</td>
+      <td><button class="btn-del" onclick="deleteContrib('${r.month}')">ลบ</button></td>
+    </tr>`;
+  });
+  h += '</tbody></table>';
+  el.innerHTML = h;
+}
+
+// ── FILTER BY PERIOD ───────────────────────────────────────────
+function getFiltered() {
+  if (currentPeriod === 'all') return navData;
+  const now = new Date();
+  const m = {'1m':1,'3m':3,'6m':6,'year':12}[currentPeriod];
+  const cut = new Date(now); cut.setMonth(cut.getMonth() - m);
+  const cutStr = cut.toISOString().slice(0,10);
+  return navData.filter(x => x.date >= cutStr);
+}
+function setPeriod(btn, p) {
+  currentPeriod = p;
+  document.querySelectorAll('.period-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderCharts();
+}
+
+// ── CHARTS ─────────────────────────────────────────────────────
+function renderCharts() {
+  const filtered = getFiltered();
+
+  if (navChart) navChart.destroy();
+  const ctx = document.getElementById('nav-chart').getContext('2d');
+  navChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: filtered.map(x => x.date),
+      datasets: [{
+        label: 'NAV',
+        data: filtered.map(x => x.nav),
+        borderColor: '#2ecc8f',
+        backgroundColor: 'rgba(46,204,143,0.08)',
+        borderWidth: 2,
+        pointRadius: filtered.length > 60 ? 0 : 3,
+        pointBackgroundColor: '#2ecc8f',
+        fill: true, tension: 0.35
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: {
+        label: ctx => ' NAV: ' + fmtNav(ctx.parsed.y)
+      }}},
+      scales: {
+        x: { ticks: { color: '#555450', maxTicksLimit: 8, font: { size: 11 } }, grid: { color: 'rgba(255,255,255,0.04)' } },
+        y: { ticks: { color: '#555450', font: { size: 11 } }, grid: { color: 'rgba(255,255,255,0.04)' } }
+      }
+    }
+  });
+
+  if (contribChart) contribChart.destroy();
+  const ctx2 = document.getElementById('contrib-chart').getContext('2d');
+  contribChart = new Chart(ctx2, {
+    type: 'bar',
+    data: {
+      labels: contribData.map(x => x.month),
+      datasets: [
+        { label: 'เงินสะสม', data: contribData.map(x => x.savings), backgroundColor: '#378ADD' },
+        { label: 'ส่วนเพิ่ม', data: contribData.map(x => x.extra), backgroundColor: '#2ecc8f' },
+        { label: 'เงินสมทบ', data: contribData.map(x => x.match), backgroundColor: '#e6b84a' },
+        { label: 'เงินชดเชย', data: contribData.map(x => x.comp), backgroundColor: '#e05c5c' }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: '#8b8a83', font: { size: 12 }, boxWidth: 10, padding: 16 } } },
+      scales: {
+        x: { stacked: true, ticks: { color: '#555450', font: { size: 11 }, maxTicksLimit: 12 }, grid: { color: 'rgba(255,255,255,0.04)' } },
+        y: { stacked: true, ticks: { color: '#555450', font: { size: 11 } }, grid: { color: 'rgba(255,255,255,0.04)' } }
+      }
+    }
+  });
+
+  renderCompare(filtered);
+}
+
+function renderCompare(filtered) {
+  const el = document.getElementById('compare-section');
+  if (filtered.length < 2) { el.innerHTML = '<div class="empty">ต้องการข้อมูล NAV อย่างน้อย 2 วัน</div>'; return; }
+  const last = filtered[filtered.length - 1];
+  const prev1 = filtered[filtered.length - 2];
+  const prev7 = filtered.length >= 7 ? filtered[filtered.length - 7] : null;
+  const fom = filtered.find(x => x.date.startsWith(last.date.slice(0,7)));
+  const foy = filtered.find(x => x.date.startsWith(last.date.slice(0,4)));
+  const first = filtered[0];
+
+  const row = (label, base) => {
+    if (!base || base.date === last.date) return '';
+    const c = pct(last.nav, base.nav);
+    const cls = c >= 0 ? 'up' : 'down';
+    const arrow = c >= 0 ? '▲' : '▼';
+    return `<div class="compare-row">
+      <div>
+        <div class="compare-label">${label}</div>
+        <div style="font-size:11px;color:var(--text3);font-family:var(--mono)">${base.date} → ${last.date}</div>
+      </div>
+      <div style="text-align:right">
+        <div class="compare-chg ${cls}">${arrow} ${Math.abs(c).toFixed(4)}%</div>
+        <div style="font-size:11px;color:var(--text3);font-family:var(--mono)">${fmtNav(base.nav)} → ${fmtNav(last.nav)}</div>
+      </div>
+    </div>`;
+  };
+
+  el.innerHTML =
+    row('เทียบวันก่อนหน้า', prev1) +
+    row('เทียบ 7 วันก่อน', prev7) +
+    row('เทียบต้นเดือน', fom) +
+    row('เทียบต้นปี', foy) +
+    row('เทียบจุดเริ่มต้น', first) ||
+    '<div class="empty">ไม่มีข้อมูลให้เปรียบเทียบในช่วงนี้</div>';
+}
+
+// ── HISTORY ────────────────────────────────────────────────────
+function renderHistory() {
+  const el1 = document.getElementById('history-nav');
+  const el2 = document.getElementById('history-contrib');
+  if (navData.length === 0) { el1.innerHTML = '<div class="empty">ยังไม่มีข้อมูล NAV</div>'; }
+  else {
+    let h = `<table><thead><tr><th>วันที่</th><th>NAV</th><th>เปลี่ยนแปลง</th><th>มูลค่าพอร์ต</th></tr></thead><tbody>`;
+    [...navData].reverse().forEach((r, i) => {
+      const allIdx = navData.length - 1 - i;
+      const prevR = allIdx > 0 ? navData[allIdx - 1] : null;
+      const c = prevR ? pct(r.nav, prevR.nav) : null;
+      h += `<tr><td class="mono">${r.date}</td><td class="mono">${fmtNav(r.nav)}</td><td>${badge(c)}</td><td class="mono">${r.portfolio ? fmt(r.portfolio)+' ฿':'—'}</td></tr>`;
+    });
+    el1.innerHTML = h + '</tbody></table>';
+  }
+  if (contribData.length === 0) { el2.innerHTML = '<div class="empty">ยังไม่มีข้อมูลเงินนำส่ง</div>'; }
+  else {
+    let h = `<table><thead><tr><th>เดือน</th><th>สะสม</th><th>ส่วนเพิ่ม</th><th>สมทบ</th><th>ชดเชย</th><th>รวม</th></tr></thead><tbody>`;
+    [...contribData].reverse().forEach(r => {
+      h += `<tr><td class="mono">${r.month}</td><td class="mono">${fmt(r.savings)}</td><td class="mono">${r.extra?fmt(r.extra):'—'}</td><td class="mono">${fmt(r.match)}</td><td class="mono">${r.comp?fmt(r.comp):'—'}</td><td class="mono" style="color:var(--green)">${fmt(r.total)}</td></tr>`;
+    });
+    el2.innerHTML = h + '</tbody></table>';
+  }
+}
+
+// ── TABS ───────────────────────────────────────────────────────
+function switchTab(name) {
+  const tabs = ['nav','contrib','compare','history'];
+  document.querySelectorAll('.tab-btn').forEach((b, i) => b.classList.toggle('active', tabs[i] === name));
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  if (name === 'compare') renderCharts();
+}
+
+function renderAll() {
+  renderSummary();
+  renderNavTable();
+  renderContribTable();
+  renderHistory();
+  // re-render charts if tab is active
+  if (document.getElementById('tab-compare').classList.contains('active')) renderCharts();
+}
+
+// ── INIT ───────────────────────────────────────────────────────
+document.getElementById('nav-date').value = new Date().toISOString().slice(0,10);
+document.getElementById('c-month').value = new Date().toISOString().slice(0,7);
+load();
+renderAll();
+</script>
+</body>
+</html>
